@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Magic Decision Test ✨</title>
+  <style>
+    *{box-sizing:border-box;}
+    body{
+      margin:0;
+      background:linear-gradient(180deg,#f5f4ff,#fdfbff);
+      font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,system-ui;
+      color:#333;
+    }
+    .container{
+      max-width:900px;
+      margin:0 auto;
+      padding:24px 16px 40px;
+    }
+    .title{
+      text-align:center;
+      font-size:30px;
+      font-weight:700;
+      margin-top:12px;
+      background:linear-gradient(90deg,#7b6bff,#b18dff);
+      -webkit-background-clip:text;
+      color:transparent;
+    }
+    .subtitle{
+      text-align:center;
+      font-size:14px;
+      color:#777;
+      margin-bottom:28px;
+    }
+    .mode-btn{
+      width:100%;
+      background:linear-gradient(90deg,#8a7bff,#b58dff);
+      border:none;
+      padding:16px;
+      border-radius:18px;
+      color:white;
+      font-size:16px;
+      font-weight:600;
+      margin-bottom:14px;
+      cursor:pointer;
+      box-shadow:0 8px 20px rgba(123,107,255,0.25);
+      transition:0.22s;
+    }
+    .mode-btn:hover{
+      transform:translateY(-2px);
+      box-shadow:0 12px 26px rgba(123,107,255,0.28);
+    }
+    .card{
+      background:white;
+      padding:22px 20px;
+      border-radius:20px;
+      margin-bottom:18px;
+      box-shadow:0 4px 18px rgba(0,0,0,0.06);
+      animation:fadeIn .25s ease;
+    }
+    @keyframes fadeIn {
+      from{opacity:0;transform:translateY(8px);}
+      to{opacity:1;transform:translateY(0);}
+    }
+    h2,h3{
+      margin:4px 0 10px;
+    }
+    p{line-height:1.55;margin:6px 0;}
+    input[type="number"],
+    input[type="text"],
+    select{
+      width:100%;
+      padding:8px 10px;
+      border-radius:12px;
+      border:1px solid #ccc;
+      margin-top:4px;
+      margin-bottom:8px;
+      font-size:14px;
+    }
+    input[type="range"]{
+      width:100%;
+    }
+    label{
+      font-size:14px;
+      display:block;
+      margin-bottom:4px;
+      cursor:pointer;
+    }
+    input[type="radio"]{margin-right:6px;}
+    .next-btn{
+      background:linear-gradient(90deg,#7b6bff,#9f7bff);
+      border:none;
+      padding:12px 16px;
+      border-radius:16px;
+      color:white;
+      font-size:15px;
+      margin-top:14px;
+      cursor:pointer;
+      width:100%;
+    }
+    .next-btn:hover{
+      opacity:0.9;
+    }
+    details summary{
+      cursor:pointer;
+      font-weight:600;
+      margin:4px 0;
+    }
+    table{
+      width:100%;
+      border-collapse:collapse;
+      font-size:13px;
+    }
+    th,td{
+      padding:6px 4px;
+      border-top:1px solid #eee;
+      text-align:center;
+    }
+    th{background:#f8f6ff;}
+    /* Q 版头像样式 */
+    .avatar{
+      width:90px;
+      height:90px;
+      border-radius:50%;
+      margin:0 auto 6px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:40px;
+      color:#fff;
+      box-shadow:0 8px 18px rgba(0,0,0,0.18);
+    }
+    .avatar-easy{
+      background:linear-gradient(135deg,#ffd3a5,#fd6585);
+    }
+    .avatar-balanced{
+      background:linear-gradient(135deg,#8EC5FC,#E0C3FC);
+    }
+    .avatar-strong{
+      background:linear-gradient(135deg,#89f7fe,#66a6ff);
+    }
+    .avatar-extreme{
+      background:linear-gradient(135deg,#F97794,#623AA2);
+    }
+    .tag{
+      display:inline-block;
+      padding:2px 8px;
+      border-radius:999px;
+      background:#f3f0ff;
+      color:#705bff;
+      font-size:11px;
+      margin:2px 4px 2px 0;
+    }
+    #posterWrapper{
+      margin-top:14px;
+      text-align:center;
+    }
+    #posterCanvas{
+      width:100%;
+      max-width:360px;
+      border-radius:20px;
+      box-shadow:0 6px 20px rgba(0,0,0,0.25);
+      display:none;
+    }
+    @media (max-width:600px){
+      .container{padding:16px 10px 34px;}
+      .title{font-size:24px;}
+      .mode-btn{font-size:15px;}
+      .card{padding:18px 14px;}
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="title">✨ Magic Decision Test ✨</div>
+    <div class="subtitle">用一点点生活化的问题，画出你很专业的决策画像</div>
+
+    <button class="mode-btn" onclick="simple_start()">🌈 简化版（轻量 · 快速结果）</button>
+    <button class="mode-btn" onclick="pro_start()">📘 深度版（完整 MAUT · 适合认真做）</button>
+
+    <div id="content"></div>
+    <div id="posterWrapper">
+      <canvas id="posterCanvas" width="720" height="1280"></canvas>
+    </div>
+  </div>
+
+<script>
+/* ---------- 全局：上一次结果，用于生成海报 ---------- */
+window.lastResult = null;
+
+/* ---------- Q 版 Disney 角色池（按偏好 bucket 分类） ---------- */
+const DISNEY_CHARACTERS = [
+  {bucket:"easy",name:"Baymax",emoji:"🤍",desc:"你像大白，温柔有耐心，是别人心里的安全感。"},
+  {bucket:"easy",name:"Winnie the Pooh",emoji:"🐻",desc:"你像小熊维尼，在意舒服与稳定，不会轻易为难自己。"},
+  {bucket:"easy",name:"Dory",emoji:"🐟",desc:"你像多莉，乐观随性，擅长在不完美中找到快乐。"},
+  {bucket:"easy",name:"Olaf",emoji:"⛄",desc:"你像雪宝，给人很多温暖，也很会自我调侃。"},
+
+  {bucket:"balanced",name:"Mickey",emoji:"🐭",desc:"你像米老鼠，整体平衡，会认真比较后再决定。"},
+  {bucket:"balanced",name:"Minnie",emoji:"🎀",desc:"你像米妮，温柔细腻，考虑周全，会看整体氛围。"},
+  {bucket:"balanced",name:"Belle",emoji:"📖",desc:"你像贝儿，在现实条件与内心价值之间寻找平衡。"},
+  {bucket:"balanced",name:"Woody",emoji:"🤠",desc:"你像胡迪，会在责任、感情与现实之间做谨慎权衡。"},
+
+  {bucket:"strong",name:"Elsa",emoji:"❄️",desc:"你像艾lsa，有清晰底线，宁可慢一点也希望做到最好。"},
+  {bucket:"strong",name:"Mulan",emoji:"⚔️",desc:"你像花木兰，会为重要的价值和选择承担代价。"},
+  {bucket:"strong",name:"Moana",emoji:"🌊",desc:"你像莫阿娜，愿意离开舒适区，为理想走远一点。"},
+  {bucket:"strong",name:"Tiana",emoji:"🍰",desc:"你像蒂安娜，脚踏实地，重视努力和长期回报。"},
+
+  {bucket:"extreme",name:"Ariel",emoji:"🧜‍♀️",desc:"你像爱丽儿，越接近理想，越愿意为之孤注一掷。"},
+  {bucket:"extreme",name:"Rapunzel",emoji:"🌼",desc:"你像乐佩，一旦看见真正想要的，就会冲破束缚。"},
+  {bucket:"extreme",name:"Merida",emoji:"🏹",desc:"你像梅莉达，更看重真实与自由，而不是别人的期待。"},
+  {bucket:"extreme",name:"Lightning McQueen",emoji:"🏁",desc:"你像闪电麦昆，很在意极致表现和最后冲线的那一刻。"}
+];
+
+function pickCharacter(bucket){
+  const pool = DISNEY_CHARACTERS.filter(c=>c.bucket===bucket);
+  const c = pool[Math.floor(Math.random()*pool.length)];
+  return c;
+}
+
+/* ---------- 根据 W/L/M/G 生成 3 个关键词 ---------- */
+function deriveKeywords(W,L,M,G){
+  const avgW = W.reduce((a,b)=>a+b,0)/W.length;
+  const highW = W.filter(x=>x>70).length;
+  const strictL = L.filter(x=>x>=3).length;
+  const highM = M.filter(x=>x>=3).length;
+  const highG = G.filter(x=>x>1).length;
+  const lowG  = G.filter(x=>x<1).length;
+
+  const tags = [];
+
+  // 权重结构
+  if(highW>=2){
+    tags.push("有主线的选择");
+  }else if(avgW>=50){
+    tags.push("整体均衡考虑");
+  }else{
+    tags.push("顺势而为");
+  }
+
+  // 底线 & 满意点
+  if(strictL>=2 && highM>=2){
+    tags.push("要求明确");
+  }else if(strictL===0 && highM===0){
+    tags.push("弹性很强");
+  }else{
+    tags.push("有底线也会权衡");
+  }
+
+  // 敏感度
+  if(highG>lowG){
+    tags.push("后期追求极致");
+  }else if(lowG>highG){
+    tags.push("前期改善敏感");
+  }else{
+    tags.push("节奏感稳定");
+  }
+
+  return tags.slice(0,3);
+}
+
+/***********************
+ * 简化版状态 & 流程
+ ***********************/
+const simpleState = {
+  count:2,
+  names:[],
+  W:[],
+  L:[],
+  M:[],
+  G:[],
+  theta:"zero"
+};
+
+function simple_start(){
+  document.getElementById("content").innerHTML = `
+    <div class="card">
+      <h3>第一步：你想从几个方面来考虑？</h3>
+      <p>至少 2 个，建议 2～5 个，比如「薪资 + 城市」「工作 + 感情」等。</p>
+      <select id="simple-count">
+        <option value="2" selected>2 个</option>
+        <option value="3">3 个</option>
+        <option value="4">4 个</option>
+        <option value="5">5 个</option>
+      </select>
+      <button class="next-btn" onclick="simple_stepNames()">下一步</button>
+    </div>
+  `;
+}
+
+function simple_stepNames(){
+  const c = Number(document.getElementById("simple-count").value||2);
+  simpleState.count = c;
+  let html = `
+    <div class="card">
+      <h3>第二步：给每个维度取名字 & 设置重要性</h3>
+      <p>例子：薪资、城市氛围、工作内容、成长空间、家庭距离等。</p>
+  `;
+  for(let i=0;i<c;i++){
+    html += `
+      <div class="card" style="border:1px solid #eee;">
+        <p>维度 ${i+1} 名称：</p>
+        <input type="text" id="simple-name-${i}" placeholder="如：薪资">
+        <p style="margin-top:6px;">你有多在意这个维度？（越往右越重要）</p>
+        <input type="range" min="0" max="100" value="60" id="simple-w-${i}" oninput="document.getElementById('simple-w-val-${i}').innerText=this.value">
+        <div style="font-size:13px;color:#555;">当前：<span id="simple-w-val-${i}">60</span></div>
+      </div>
+    `;
+  }
+  html += `<button class="next-btn" onclick="simple_stepL()">下一步</button></div>`;
+  document.getElementById("content").innerHTML = html;
+}
+
+function simple_stepL(){
+  const c = simpleState.count;
+  simpleState.names = [];
+  simpleState.W = [];
+  for(let i=0;i<c;i++){
+    const name = document.getElementById("simple-name-"+i).value.trim() || ("维度"+(i+1));
+    simpleState.names.push(name);
+    simpleState.W.push(Number(document.getElementById("simple-w-"+i).value||0));
+  }
+
+  let html = `
+    <div class="card">
+      <h3>第三步：你的底线（L）</h3>
+      <p>可以理解成：再低一点你就会觉得「算了，这个方案不行了」的水平。</p>
+  `;
+  simpleState.names.forEach((n,i)=>{
+    html += `
+      <div class="card" style="border:1px solid #eee;">
+        <b>${n}</b>
+        <label><input type="radio" name="simple-L-${i}" value="1"> 很差也勉强能忍，只要整体不错</label>
+        <label><input type="radio" name="simple-L-${i}" value="2"> 不能太差，大概中等附近</label>
+        <label><input type="radio" name="simple-L-${i}" value="3"> 至少要还不错，否则很难接受</label>
+      </div>
+    `;
+  });
+  html += `<button class="next-btn" onclick="simple_stepMG()">下一步</button></div>`;
+  document.getElementById("content").innerHTML = html;
+}
+
+function simple_stepMG(){
+  const c = simpleState.count;
+  simpleState.L = [];
+  for(let i=0;i<c;i++){
+    const node = document.querySelector(`input[name='simple-L-${i}']:checked`);
+    simpleState.L.push(node ? Number(node.value) : 2);
+  }
+
+  let html = `
+    <div class="card">
+      <h3>第四步：什么时候你会觉得「够好了」？</h3>
+      <p>这个问题同时帮我们判断：满意点（M）和你对提升的敏感度（γ）。</p>
+  `;
+  simpleState.names.forEach((n,i)=>{
+    html += `
+      <div class="card" style="border:1px solid #eee;">
+        <b>${n}</b>
+        <label><input type="radio" name="simple-MG-${i}" value="1,0.8">
+          中等偏上我就挺开心了（容易满足，对前期改善比较敏感）
+        </label>
+        <label><input type="radio" name="simple-MG-${i}" value="2,1">
+          要比平均好一点才觉得可以（整体均衡）
+        </label>
+        <label><input type="radio" name="simple-MG-${i}" value="3,1.3">
+          只有接近很优秀我才有明显幸福感（要求高，对高水平更敏感）
+        </label>
+      </div>
+    `;
+  });
+  html += `<button class="next-btn" onclick="simple_stepTheta()">下一步</button></div>`;
+  document.getElementById("content").innerHTML = html;
+}
+
+function simple_stepTheta(){
+  const c = simpleState.count;
+  simpleState.M = [];
+  simpleState.G = [];
+  for(let i=0;i<c;i++){
+    const node = document.querySelector(`input[name='simple-MG-${i}']:checked`);
+    if(node){
+      const parts = node.value.split(",");
+      simpleState.M.push(Number(parts[0]));
+      simpleState.G.push(Number(parts[1]));
+    }else{
+      simpleState.M.push(2);
+      simpleState.G.push(1);
+    }
+  }
+
+  document.getElementById("content").innerHTML = `
+    <div class="card">
+      <h3>第五步：这些维度整体是什么关系？</h3>
+      <p>想象一下，你在做这个选择时，几个方面的感受是怎样互动的：</p>
+      <label><input type="radio" name="simple-theta" value="pos">
+        一个方面变好，其他也更容易往好方向走（整体互相加分）
+      </label>
+      <label><input type="radio" name="simple-theta" value="zero">
+        基本各管各的，没有明显联动（整体独立）
+      </label>
+      <label><input type="radio" name="simple-theta" value="neg">
+        有一点此消彼长，比如「钱多 · 时间少」（整体略有冲突）
+      </label>
+      <button class="next-btn" onclick="simple_result()">查看结果 ✨</button>
+    </div>
+  `;
+}
+
+function simple_result(){
+  const node = document.querySelector("input[name='simple-theta']:checked");
+  simpleState.theta = node ? node.value : "zero";
+
+  const count = simpleState.count;
+  const names = simpleState.names;
+  const W = simpleState.W;
+  const L = simpleState.L;
+  const M = simpleState.M;
+  const G = simpleState.G;
+
+  const gHigh = G.filter(x=>x>1).length;
+  const lHigh = L.filter(x=>x>=3).length;
+  const avgW = W.reduce((a,b)=>a+b,0)/count;
+  let bucket = "balanced";
+  if(gHigh>=Math.ceil(count/2)) bucket="extreme";
+  else if(lHigh>=Math.ceil(count/2)) bucket="strong";
+  else if(avgW<40) bucket="easy";
+  const char = pickCharacter(bucket);
+
+  const tags = deriveKeywords(W,L,M,G);
+  const maxW = Math.max(...W);
+  const core = names[W.indexOf(maxW)];
+
+  window.lastResult = {
+    mode:"simple",
+    bucket,
+    char,
+    tags,
+    core,
+    names,
+    W
+  };
+
+  let html = `
+    <div class="card">
+      <h2 style="text-align:center;">🌈 简化版 · 结果</h2>
+      <div class="avatar avatar-${bucket}">
+        <span>${char.emoji}</span>
+      </div>
+      <p style="text-align:center;margin-bottom:0;">你的 Disney 决策角色是</p>
+      <h2 style="text-align:center;font-size:26px;color:#7b6bff;margin-top:4px;">${char.name} 🎉</h2>
+      <p style="text-align:center;font-size:13px;color:#777;margin-top:2px;">${char.desc}</p>
+      <p style="text-align:center;font-size:13px;margin-top:8px;">偏好关键词：
+        ${tags.map(t=>`<span class="tag">${t}</span>`).join(" ")}
+      </p>
+      <hr style="margin:14px 0;">
+      <p><b>重要性分布（W）：</b></p>
+      <canvas id="simpleRadar" style="max-height:260px;"></canvas>
+
+      <details style="margin-top:14px;" open>
+        <summary>简单看看你的决策习惯 💡</summary>
+        <div id="simpleExplain"></div>
+      </details>
+
+      <button class="next-btn" onclick="makePoster()">生成分享海报（保存图片发朋友圈）</button>
+    </div>
+  `;
+  document.getElementById("content").innerHTML = html;
+
+  const ctx = document.getElementById("simpleRadar");
+  if(window.simpleRadarChart) window.simpleRadarChart.destroy();
+  window.simpleRadarChart = new Chart(ctx,{
+    type:"radar",
+    data:{
+      labels:names,
+      datasets:[{
+        label:"重要性 W",
+        data:W,
+        borderColor:"#8b7bff",
+        backgroundColor:"rgba(139,123,255,0.25)",
+        borderWidth:2
+      }]
+    },
+    options:{scales:{r:{suggestedMin:0,suggestedMax:100}}}
+  });
+
+  let txt = "";
+  for(let i=0;i<count;i++){
+    txt += "<p><b>"+names[i]+"</b>：";
+    if(W[i]>70) txt += "这是你非常在意的核心维度。";
+    else if(W[i]>40) txt += "这是你会认真考虑的重要维度。";
+    else txt += "这是你相对温和对待的维度。";
+
+    if(L[i]>=3) txt += " 你的底线较高，不太愿意在这方面妥协。";
+    else if(L[i]==2) txt += " 你有基本底线，但会综合整体情况来权衡。";
+    else txt += " 在底线上，你更愿意看整体性价比。";
+
+    if(G[i]>1) txt += " 在接近「很优秀」时，你的感受提升最明显（后期敏感型）。";
+    else if(G[i]<1) txt += " 在从差到中等阶段，你就会有明显感受变化（前期敏感型）。";
+    else txt += " 对你来说，从一般到更好的提升比较均匀。";
+    txt += "</p>";
+  }
+  document.getElementById("simpleExplain").innerHTML = txt +
+    "<p style='font-size:13px;color:#777;'>（这个小测背后用的是简化的多属性效用模型 MAUT，把日常语言映射成权重、底线和效用曲线形状。）</p>";
+}
+
+/***********************
+ * 深度版状态 & 流程
+ ***********************/
+const proState = {
+  count:0,
+  names:[],
+  W:[],
+  L:[],
+  M:[],
+  G:[],
+  Theta:{},
+  schemes:[]
+};
+
+function pro_start(){
+  document.getElementById("content").innerHTML = `
+    <div class="card">
+      <h3>第一步：选择维度数量</h3>
+      <p>你想从多少个方面来刻画这次重要的选择？至少 2 个，建议 2～6 个。</p>
+      <select id="pro-count">
+        <option value="2">2 个</option>
+        <option value="3">3 个</option>
+        <option value="4">4 个</option>
+        <option value="5" selected>5 个</option>
+        <option value="6">6 个</option>
+      </select>
+      <button class="next-btn" onclick="pro_stepNames()">下一步</button>
+    </div>
+  `;
+}
+
+function pro_stepNames(){
+  const c = Number(document.getElementById("pro-count").value||2);
+  proState.count = c;
+  let html = `
+    <div class="card">
+      <h3>第二步：给每个维度命名</h3>
+      <p>例如：薪资水平、城市、工作内容、团队氛围、成长空间、家庭距离等。</p>
+  `;
+  for(let i=0;i<c;i++){
+    html += `<p>维度 ${i+1} 名称：<input type="text" id="pro-name-${i}" placeholder="如：薪资水平"></p>`;
+  }
+  html += `<button class="next-btn" onclick="pro_stepW()">下一步</button></div>`;
+  document.getElementById("content").innerHTML = html;
+}
+
+function pro_stepW(){
+  const c = proState.count;
+  proState.names = [];
+  for(let i=0;i<c;i++){
+    const n = document.getElementById("pro-name-"+i).value.trim() || ("维度"+(i+1));
+    proState.names.push(n);
+  }
+  let html = `
+    <div class="card">
+      <h3>第三步：重要性（W）</h3>
+      <p>可以理解成「一整块注意力」你愿意分给谁更多。</p>
+  `;
+  proState.names.forEach((n,i)=>{
+    html += `
+      <div class="card" style="border:1px solid #eee;">
+        <b>${n}</b>
+        <p>从「其实还好」到「非常在意」：</p>
+        <input type="range" min="0" max="100" value="60" id="pro-w-${i}" oninput="document.getElementById('pro-w-val-${i}').innerText=this.value">
+        <div style="font-size:13px;color:#555;">当前：<span id="pro-w-val-${i}">60</span></div>
+      </div>
+    `;
+  });
+  html += `<button class="next-btn" onclick="pro_stepL()">下一步</button></div>`;
+  document.getElementById("content").innerHTML = html;
+}
+
+function pro_stepL(){
+  const c = proState.count;
+  proState.W = [];
+  for(let i=0;i<c;i++){
+    proState.W.push(Number(document.getElementById("pro-w-"+i).value||0));
+  }
+  let html = `
+    <div class="card">
+      <h3>第四步：底线（L）</h3>
+      <p>再低一点你就会觉得「算了，这个方案不行了」的水平在哪？</p>
+  `;
+  proState.names.forEach((n,i)=>{
+    html += `
+      <div class="card" style="border:1px solid #eee;">
+        <b>${n}</b>
+        <label><input type="radio" name="L-${i}" value="1"> 很差也可以勉强忍一忍，只要其他地方够好</label>
+        <label><input type="radio" name="L-${i}" value="2"> 不能太差，中等附近</label>
+        <label><input type="radio" name="L-${i}" value="3"> 至少要还不错才考虑</label>
+        <label><input type="radio" name="L-${i}" value="4"> 必须要很好，否则直接淘汰</label>
+      </div>
+    `;
+  });
+  html += `<button class="next-btn" onclick="pro_stepM()">下一步</button></div>`;
+  document.getElementById("content").innerHTML = html;
+}
+
+function pro_stepM(){
+  const c = proState.count;
+  proState.L = [];
+  for(let i=0;i<c;i++){
+    const node=document.querySelector(`input[name='L-${i}']:checked`);
+    proState.L.push(node?Number(node.value):2);
+  }
+  let html = `
+    <div class="card">
+      <h3>第五步：什么时候你会觉得「真的不错」？（M）</h3>
+      <p>理解成：超过这个水平，你再往上加，幸福感提升开始变慢。</p>
+  `;
+  proState.names.forEach((n,i)=>{
+    html += `
+      <div class="card" style="border:1px solid #eee;">
+        <b>${n}</b>
+        <label><input type="radio" name="M-${i}" value="1"> 大概中等就能让我很开心</label>
+        <label><input type="radio" name="M-${i}" value="2"> 要比平均好一点才觉得可以</label>
+        <label><input type="radio" name="M-${i}" value="3"> 得达到「挺好」才真正满意</label>
+        <label><input type="radio" name="M-${i}" value="4"> 只有非常好才会让我心动</label>
+      </div>
+    `;
+  });
+  html += `<button class="next-btn" onclick="pro_stepG()">下一步</button></div>`;
+  document.getElementById("content").innerHTML = html;
+}
+
+function pro_stepG(){
+  const c = proState.count;
+  proState.M = [];
+  for(let i=0;i<c;i++){
+    const node=document.querySelector(`input[name='M-${i}']:checked`);
+    proState.M.push(node?Number(node.value):2);
+  }
+  let html = `
+    <div class="card">
+      <h3>第六步：你对「提升」有多敏感？（γ）</h3>
+      <p>同样的提升，有的人对「从差到中等」更有感觉，有的人对「从好到更好」更敏感。</p>
+  `;
+  proState.names.forEach((n,i)=>{
+    html += `
+      <div class="card" style="border:1px solid #eee;">
+        <b>${n}</b>
+        <label><input type="radio" name="G-${i}" value="0.7"> 从很差到还行的提升，对我影响最大（前期敏感）</label>
+        <label><input type="radio" name="G-${i}" value="1"> 整体比较均匀，每一点改善差不多（近似线性）</label>
+        <label><input type="radio" name="G-${i}" value="1.5"> 从还行到很优秀，对我影响最大（后期敏感）</label>
+      </div>
+    `;
+  });
+  html += `<button class="next-btn" onclick="pro_stepTheta()">下一步</button></div>`;
+  document.getElementById("content").innerHTML = html;
+}
+
+function pro_stepTheta(){
+  const c = proState.count;
+  proState.G = [];
+  for(let i=0;i<c;i++){
+    const node=document.querySelector(`input[name='G-${i}']:checked`);
+    proState.G.push(node?Number(node.value):1);
+  }
+  let html = `
+    <div class="card">
+      <h3>第七步：维度之间的关系（θ）</h3>
+      <p>一个方面变好，会怎样影响另一个？这里只做「大致感觉」的选择。</p>
+  `;
+  for(let i=0;i<c;i++){
+    for(let j=i+1;j<c;j++){
+      html += `
+        <div class="card" style="border:1px solid #eee;">
+          <b>${proState.names[i]} ↔ ${proState.names[j]}</b>
+          <label><input type="radio" name="theta-${i}-${j}" value="0.2"> 一起好才真正加分（互补）</label>
+          <label><input type="radio" name="theta-${i}-${j}" value="0"> 基本各忙各的（独立）</label>
+          <label><input type="radio" name="theta-${i}-${j}" value="-0.2"> 有点此消彼长，比如「钱多 · 时间少」（轻微冲突）</label>
+        </div>
+      `;
+    }
+  }
+  html += `
+    <button class="next-btn" onclick="pro_stepSchemes()">下一步：要不要输入真实方案？</button>
+  </div>`;
+  document.getElementById("content").innerHTML = html;
+}
+
+function pro_stepSchemes(){
+  const c = proState.count;
+  let html = `
+    <div class="card">
+      <h3>第八步（可选）：要不要顺便比较几个真实方案？</h3>
+      <p>如果你只是想看「自己的偏好画像」，可以直接点「只看偏好画像」。</p>
+      <p>如果你有「A 工作 / B 工作 / C 学校」之类的选项，可以给每个方案在各维度打 0~100 分，我们会按你的偏好帮你排个序。</p>
+      <div id="schemeArea">
+  `;
+  for(let s=0;s<2;s++){
+    html += buildSchemeCard(s);
+  }
+  html += `
+      </div>
+      <button class="next-btn" onclick="addScheme()">＋ 再加一个方案（最多 4 个）</button>
+      <button class="next-btn" onclick="pro_result(false)">只看偏好画像 ✨</button>
+      <button class="next-btn" onclick="pro_result(true)">同时比较这些方案 ✨</button>
+    </div>
+  `;
+  document.getElementById("content").innerHTML = html;
+}
+
+function buildSchemeCard(s){
+  let html = `
+    <div class="card" style="border:1px solid #ddd;">
+      <b>方案 ${String.fromCharCode(65+s)}</b>
+      <p>方案名称：<input type="text" id="scheme-name-${s}" placeholder="如：深圳工作 ${String.fromCharCode(65+s)}"></p>
+  `;
+  proState.names.forEach((n,i)=>{
+    html += `<p>${n}（0~100）：<input type="number" min="0" max="100" id="scheme-${s}-${i}"></p>`;
+  });
+  html += "</div>";
+  return html;
+}
+
+function addScheme(){
+  const area = document.getElementById("schemeArea");
+  const current = area.querySelectorAll(".card").length;
+  if(current>=4){alert("最多 4 个方案");return;}
+  area.insertAdjacentHTML("beforeend", buildSchemeCard(current));
+}
+
+function pro_result(withSchemes){
+  const c = proState.count;
+
+  // Theta
+  proState.Theta={};
+  for(let i=0;i<c;i++){
+    for(let j=i+1;j<c;j++){
+      const node=document.querySelector(`input[name='theta-${i}-${j}']:checked`);
+      proState.Theta[`${i}-${j}`]=node?Number(node.value):0;
+    }
+  }
+
+  // 方案（可选）
+  proState.schemes=[];
+  if(withSchemes){
+    const schemeCards=document.querySelectorAll("#schemeArea .card");
+    schemeCards.forEach((card,s)=>{
+      const name = (document.getElementById(`scheme-name-${s}`)?.value || "").trim() || `方案 ${String.fromCharCode(65+s)}`;
+      let scores=[];
+      for(let i=0;i<c;i++){
+        const node=document.getElementById(`scheme-${s}-${i}`);
+        if(node){
+          const v=Number(node.value||0);
+          scores.push(v);
+        }
+      }
+      if(scores.some(v=>v>0)){
+        proState.schemes.push({name,scores});
+      }
+    });
+  }
+
+  const {names,W,L,M,G}=proState;
+
+  const gHigh = G.filter(x=>x>1).length;
+  const lHigh = L.filter(x=>x>=3).length;
+  const avgW = W.reduce((a,b)=>a+b,0)/c;
+  let bucket = "balanced";
+  if(gHigh>=Math.ceil(c/2)) bucket="extreme";
+  else if(lHigh>=Math.ceil(c/2)) bucket="strong";
+  else if(avgW<40) bucket="easy";
+  const dChar = pickCharacter(bucket);
+
+  const tags = deriveKeywords(W,L,M,G);
+  const maxW = Math.max(...W);
+  const core = names[W.indexOf(maxW)];
+
+  window.lastResult = {
+    mode:"pro",
+    bucket,
+    char:dChar,
+    tags,
+    core,
+    names,
+    W
+  };
+
+  let html = `
+    <div class="card">
+      <h2 style="text-align:center;">📘 深度版 · 结果</h2>
+      <div class="avatar avatar-${bucket}">
+        <span>${dChar.emoji}</span>
+      </div>
+      <p style="text-align:center;margin-bottom:0;">你的 Disney 决策角色是</p>
+      <h2 style="text-align:center;font-size:26px;color:#7b6bff;margin-top:4px;">${dChar.name} 🎉</h2>
+      <p style="text-align:center;font-size:13px;color:#777;margin-top:2px;">${dChar.desc}</p>
+      <p style="text-align:center;font-size:13px;margin-top:8px;">偏好关键词：
+        ${tags.map(t=>`<span class="tag">${t}</span>`).join(" ")}
+      </p>
+      <hr style="margin:14px 0;">
+      <p><b>重要性分布（W）：</b></p>
+      <canvas id="proRadar" style="max-height:260px;"></canvas>
+  `;
+  if(proState.schemes.length>0){
+    const scores = proState.schemes.map(sch=>{
+      const U = sch.scores.reduce((acc,v,i)=>acc + v*W[i],0)/100;
+      return {name:sch.name,U:U.toFixed(1)};
+    }).sort((a,b)=>b.U-a.U);
+    html += `
+      <hr style="margin:14px 0;">
+      <p><b>基于你的偏好，对这些真实方案的简单匹配度排序：</b></p>
+      <table><tr><th>排名</th><th>方案</th><th>匹配度（相对分）</th></tr>
+    `;
+    scores.forEach((s,idx)=>{
+      html += `<tr><td>${idx+1}</td><td>${s.name}</td><td>${s.U}</td></tr>`;
+    });
+    html += `</table>`;
+  }
+  html += `
+      <button class="next-btn" onclick="renderExpert()">展开专业解释模式（温柔 & 学术）</button>
+      <button class="next-btn" onclick="makePoster()">生成分享海报（保存图片发朋友圈）</button>
+    </div>
+    <div id="expertArea"></div>
+  `;
+  document.getElementById("content").innerHTML = html;
+
+  const ctx = document.getElementById("proRadar");
+  if(window.proRadarChart) window.proRadarChart.destroy();
+  window.proRadarChart = new Chart(ctx,{
+    type:"radar",
+    data:{
+      labels:names,
+      datasets:[{
+        label:"重要性 W",
+        data:W,
+        borderColor:"#8b7bff",
+        backgroundColor:"rgba(139,123,255,0.25)",
+        borderWidth:2
+      }]
+    },
+    options:{scales:{r:{suggestedMin:0,suggestedMax:100}}}
+  });
+}
+
+/*********** 深度版 · 专业解释模式 ***********/
+function renderExpert(){
+  const area = document.getElementById("expertArea");
+  const {names,W,L,M,G,Theta,count} = buildThetaMatrix();
+
+  let html = `
+    <div class="card">
+      <h3>📘 深度版 · 专业解释（Expert Mode）</h3>
+      <p>这一部分是给「想看背后原理」的你准备的：同样是刚才的那套问题，用的是多属性效用模型（MAUT）。</p>
+      <div style="margin:10px 0;">
+        <button id="btnWarm" class="next-btn" style="width:auto;padding:6px 14px;font-size:13px;margin-right:6px;">🌈 温柔解释</button>
+        <button id="btnAcad" class="next-btn" style="width:auto;padding:6px 14px;font-size:13px;background:#ddd;color:#333;">📘 学术解释</button>
+      </div>
+
+      <details open>
+        <summary>Ⅰ. 使用了哪些经济学思想？</summary>
+        <p>整体框架是 <b>多属性效用理论（MAUT）</b>：</p>
+        <ul>
+          <li><b>W</b>：各维度的重要性权重。</li>
+          <li><b>L</b>：你能接受的最低水平（底线）。</li>
+          <li><b>M</b>：达到这个水平后继续提升，边际意义变小（满意点）。</li>
+          <li><b>γ</b>：效用曲线形状——前期敏感 / 均匀 / 后期敏感。</li>
+          <li><b>θ</b>：不同维度之间是互补、独立还是略有冲突。</li>
+        </ul>
+      </details>
+
+      <details open>
+        <summary>Ⅱ. 你的偏好结构画像（可切换温柔 / 学术）</summary>
+        <div id="prefText" style="margin-top:6px;"></div>
+      </details>
+
+      <details>
+        <summary>Ⅲ. 参数总览表</summary>
+        <div id="paramTable" style="margin-top:6px;"></div>
+      </details>
+
+      <details>
+        <summary>Ⅳ. θ 关系简图</summary>
+        <div id="thetaText" style="margin-top:6px;"></div>
+      </details>
+
+      <details>
+        <summary>Ⅴ. 一个简短的总结</summary>
+        <div id="summaryText" style="margin-top:6px;"></div>
+      </details>
+    </div>
+  `;
+  area.innerHTML = html;
+
+  renderParamTable(names,W,L,M,G);
+  renderWarmText(names,W,L,M,G);
+  renderThetaText(names,Theta);
+  renderSummary(names,W,L,G);
+
+  document.getElementById("btnWarm").onclick = ()=>{
+    renderWarmText(names,W,L,M,G);
+    document.getElementById("btnWarm").style.background='linear-gradient(90deg,#7b6bff,#9f7bff)';
+    document.getElementById("btnWarm").style.color='white';
+    document.getElementById("btnAcad").style.background='#ddd';
+    document.getElementById("btnAcad").style.color='#333';
+  };
+  document.getElementById("btnAcad").onclick = ()=>{
+    renderAcadText(names,W,L,M,G);
+    document.getElementById("btnAcad").style.background='linear-gradient(90deg,#7b6bff,#9f7bff)';
+    document.getElementById("btnAcad").style.color='white';
+    document.getElementById("btnWarm").style.background='#ddd';
+    document.getElementById("btnWarm").style.color='#333';
+  };
+}
+
+function buildThetaMatrix(){
+  const c = proState.count;
+  const names = proState.names;
+  const W = proState.W;
+  const L = proState.L;
+  const M = proState.M;
+  const G = proState.G;
+  let Theta = Array.from({length:c},()=>Array(c).fill(0));
+  for(let i=0;i<c;i++){
+    for(let j=i+1;j<c;j++){
+      const key = `${i}-${j}`;
+      Theta[i][j]=Theta[j][i]=(proState.Theta[key]??0);
+    }
+  }
+  return {names,W,L,M,G,Theta,count:c};
+}
+
+function renderParamTable(names,W,L,M,G){
+  const box = document.getElementById("paramTable");
+  let html = `<table><tr><th>维度</th><th>W</th><th>L</th><th>M</th><th>γ</th></tr>`;
+  for(let i=0;i<names.length;i++){
+    html += `<tr>
+      <td>${names[i]}</td>
+      <td>${W[i]}</td>
+      <td>${L[i]}</td>
+      <td>${M[i]}</td>
+      <td>${G[i]}</td>
+    </tr>`;
+  }
+  html += `</table>`;
+  box.innerHTML = html;
+}
+
+function renderWarmText(names,W,L,M,G){
+  const box = document.getElementById("prefText");
+  let txt = "";
+  for(let i=0;i<names.length;i++){
+    txt += `<p><b>${names[i]}</b>：`;
+    if(W[i]>70) txt += "这是你非常在意的核心维度。";
+    else if(W[i]>40) txt += "这是你会认真考虑的重要维度。";
+    else txt += "这是你相对温和对待的维度。";
+
+    if(L[i]>=4) txt += " 你的底线很高，几乎不会在这方面让步。";
+    else if(L[i]==3) txt += " 你有清晰的最低要求。";
+    else if(L[i]==2) txt += " 你在底线上允许一定弹性。";
+    else txt += " 在这个维度，你更愿意看整体权衡。";
+
+    if(M[i]>=4) txt += " 只有达到非常好的水平，你才会真正满意。";
+    else if(M[i]==3) txt += " 需要达到「挺好」你才会开心。";
+    else txt += " 中等偏上你就能接受。";
+
+    if(G[i]>1) txt += " 效用在高水平阶段提升更快（后期敏感型）。";
+    else if(G[i]<1) txt += " 在从差到中等阶段，你的感受变化更明显（前期敏感型）。";
+    else txt += " 整体上是一个比较均匀的提升过程。";
+
+    txt += "</p>";
+  }
+  box.innerHTML = txt;
+}
+
+function renderAcadText(names,W,L,M,G){
+  const box = document.getElementById("prefText");
+  let txt = "";
+  for(let i=0;i<names.length;i++){
+    txt += `<p><b>${names[i]}</b>：权重 W=${W[i]}，底线 L=${L[i]}，满意点 M=${M[i]}，敏感度参数 γ=${G[i]}。`;
+    if(G[i]>1) txt += " 效用函数呈凸型，边际效用在高水平阶段更大。";
+    else if(G[i]<1) txt += " 效用函数呈凹型，边际效用递减特征明显。";
+    else txt += " 效用函数近似线性。";
+    txt += "</p>";
+  }
+  box.innerHTML = txt;
+}
+
+function renderThetaText(names,Theta){
+  const box = document.getElementById("thetaText");
+  let txt = "";
+  for(let i=0;i<names.length;i++){
+    for(let j=i+1;j<names.length;j++){
+      const v = Theta[i][j];
+      if(v>0){
+        txt += `<p>当 <b>${names[i]}</b> 变好时，往往会带动 <b>${names[j]}</b> 变好（互补关系）。</p>`;
+      }else if(v<0){
+        txt += `<p><b>${names[i]}</b> 与 <b>${names[j]}</b> 之间存在一定「此消彼长」的张力（轻微冲突）。</p>`;
+      }else{
+        txt += `<p><b>${names[i]}</b> 与 <b>${names[j]}</b> 在你的心理模型中基本独立。</p>`;
+      }
+    }
+  }
+  if(!txt) txt = "<p>你没有设置明显的互补或冲突关系，这里默认认为各维度大致独立。</p>";
+  box.innerHTML = txt;
+}
+
+function renderSummary(names,W,L,G){
+  const box = document.getElementById("summaryText");
+  const maxW = Math.max(...W);
+  const core = names[W.indexOf(maxW)];
+  const strictCount = L.filter(x=>x>=3).length;
+  const gHigh = G.filter(x=>x>1).length;
+  let txt = "";
+  txt += `<p>整体来看，你的核心决策锚点是：<b>${core}</b>。在关键抉择时，这一维度往往占据主导。</p>`;
+  if(strictCount>=2){
+    txt += `<p>你在多个维度上设定了较高底线，属于「要求明确型」决策者，不轻易为了短期利益做牺牲。</p>`;
+  }else{
+    txt += `<p>你的底线结构相对柔和，更倾向于根据整体情境做权衡，而不是在单一点上过于死磕。</p>`;
+  }
+  if(gHigh > G.length/2){
+    txt += `<p>在效用曲线形态上，你整体偏向「后期敏感」，越接近优秀，你的主观感受提升越快。</p>`;
+  }else{
+    txt += `<p>在效用曲线形态上，你整体偏向「早期敏感」或中性，对基础改善就会有明显反应。</p>`;
+  }
+  txt += `<p>这套偏好结构会让你在做选择时既有自己的坚持，又保留一定弹性——适合在复杂现实中做稳健而不失温度的决策。</p>`;
+  box.innerHTML = txt;
+}
+
+/*********** 生成分享海报（Canvas） ***********/
+function makePoster(){
+  if(!window.lastResult){
+    alert("请先完成一次测验再生成海报哦～");
+    return;
+  }
+  const {mode,bucket,char,tags,core} = window.lastResult;
+  const canvas = document.getElementById("posterCanvas");
+  const ctx = canvas.getContext("2d");
+
+  // 背景渐变
+  const grad = ctx.createLinearGradient(0,0,0,canvas.height);
+  if(bucket==="easy") grad.addColorStop(0,"#ffd3a5"),grad.addColorStop(1,"#fd6585");
+  else if(bucket==="balanced") grad.addColorStop(0,"#8EC5FC"),grad.addColorStop(1,"#E0C3FC");
+  else if(bucket==="strong") grad.addColorStop(0,"#89f7fe"),grad.addColorStop(1,"#66a6ff");
+  else grad.addColorStop(0,"#F97794"),grad.addColorStop(1,"#623AA2");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // 白色卡片
+  const margin = 70;
+  const cardW = canvas.width - margin*2;
+  const cardH = canvas.height - margin*2;
+  const radius = 40;
+  ctx.fillStyle = "#ffffff";
+  roundRect(ctx, margin, margin, cardW, cardH, radius, true, false);
+
+  // 标题
+  ctx.fillStyle = "#6b5bff";
+  ctx.font = "bold 40px -apple-system,system-ui";
+  ctx.textAlign = "center";
+  ctx.fillText("Magic Decision Test", canvas.width/2, margin+80);
+
+  // 角色头像（大圆 + emoji）
+  const cx = canvas.width/2;
+  const cy = margin+220;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 90, 0, Math.PI*2);
+  let avatarGrad = ctx.createLinearGradient(cx-90,cy-90,cx+90,cy+90);
+  if(bucket==="easy") avatarGrad.addColorStop(0,"#ffd3a5"),avatarGrad.addColorStop(1,"#fd6585");
+  else if(bucket==="balanced") avatarGrad.addColorStop(0,"#8EC5FC"),avatarGrad.addColorStop(1,"#E0C3FC");
+  else if(bucket==="strong") avatarGrad.addColorStop(0,"#89f7fe"),avatarGrad.addColorStop(1,"#66a6ff");
+  else avatarGrad.addColorStop(0,"#F97794"),avatarGrad.addColorStop(1,"#623AA2");
+  ctx.fillStyle = avatarGrad;
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "80px system-ui";
+  ctx.fillText(char.emoji, cx, cy+25);
+
+  // 角色名
+  ctx.fillStyle = "#333";
+  ctx.font = "bold 40px -apple-system,system-ui";
+  ctx.fillText(char.name, canvas.width/2, cy+150);
+
+  // 模式 & 核心维度
+  ctx.font = "22px -apple-system,system-ui";
+  ctx.fillStyle = "#777";
+  ctx.fillText(mode==="simple"?"简化版画像":"深度版画像", canvas.width/2, cy+190);
+  ctx.fillText("你的核心关注点：" + core, canvas.width/2, cy+230);
+
+  // 关键词
+  ctx.font = "22px -apple-system,system-ui";
+  ctx.fillStyle = "#555";
+  let kwY = cy+280;
+  ctx.fillText("关键词：" + tags.join(" · "), canvas.width/2, kwY);
+
+  // 底部说明
+  ctx.font = "18px -apple-system,system-ui";
+  ctx.fillStyle = "#999";
+  ctx.fillText("基于多属性效用模型（MAUT）的轻量决策画像", canvas.width/2, canvas.height - margin - 40);
+  ctx.fillText("保存此图发朋友圈，记录这次认真思考的小瞬间", canvas.width/2, canvas.height - margin - 10);
+
+  canvas.style.display = "block";
+}
+
+/* 工具：画圆角矩形 */
+function roundRect(ctx, x, y, w, h, r, fill, stroke){
+  if (typeof r === 'number') {
+    r = {tl:r,tr:r,br:r,bl:r};
+  } else {
+    r = {...{tl:0,tr:0,br:0,bl:0},...r};
+  }
+  ctx.beginPath();
+  ctx.moveTo(x + r.tl, y);
+  ctx.lineTo(x + w - r.tr, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r.tr);
+  ctx.lineTo(x + w, y + h - r.br);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r.br, y + h);
+  ctx.lineTo(x + r.bl, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r.bl);
+  ctx.lineTo(x, y + r.tl);
+  ctx.quadraticCurveTo(x, y, x + r.tl, y);
+  ctx.closePath();
+  if (fill) ctx.fill();
+  if (stroke) ctx.stroke();
+}
+</script>
+
+</body>
+</html>
